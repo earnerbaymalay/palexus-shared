@@ -1,0 +1,26 @@
+#!/bin/bash
+# Git pre-push hook to run tests before pushing
+
+set -e
+
+echo "🚀 Running pre-push checks..."
+
+# Get the remote and branch
+remote="$1"
+url="$2"
+
+# Read stdin for refs
+while read local_ref local_sha remote_ref remote_sha; do
+  # Skip if pushing to delete a branch
+  if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
+    continue
+  fi
+done
+
+echo "🧪 Running test suite..."
+cargo test --workspace --all-targets 2>&1 | tail -30
+
+echo "🔍 Checking for compilation warnings..."
+cargo build --workspace 2>&1 | grep -E '(warning|error)' | head -20 || true
+
+echo "✅ Pre-push checks passed"

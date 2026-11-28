@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - crate: "ollama-client"
+            working-directory: "shared/ollama-client"
+          - crate: "palexus-brain-schema"
+            working-directory: "shared/palexus-brain-schema"
+          - crate: "tauri-rust-template"
+            working-directory: "shared/tauri-rust-template"
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Install cargo-release
+        run: cargo install cargo-release
+
+      - name: Build and Release
+        working-directory: ${{ matrix.working-directory }}
+        run: |
+          cargo release --no-confirm --execute --no-push --no-verify upload
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish to crates.io
+        if: matrix.crate != 'tauri-rust-template'
+        working-directory: ${{ matrix.working-directory }}
+        run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

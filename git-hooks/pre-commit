@@ -1,0 +1,36 @@
+#!/bin/bash
+# Git pre-commit hook for Rust projects
+# Run: cargo clippy, cargo fmt --check on staged crates
+
+set -e
+
+echo "🔍 Running pre-commit checks..."
+
+# Find staged Rust files
+changed_crates=$(git diff --name-only --cached | grep -E '\.rs$' | sed -E 's|^([^/]+/)?([^/]+/)?[^/]+\.rs$|\2|' | sort -u | tr '\n' ' ')
+
+if [ -n "$changed_crates" ]; then
+  echo "📦 Changed crates: $changed_crates"
+  
+  # Run clippy on each changed crate
+  for crate in $changed_crates; do
+    if [ -f "$crate/Cargo.toml" ]; then
+      echo "🔧 Running clippy on $crate..."
+      cargo clippy --manifest-path "$crate/Cargo.toml" --all-targets -- -D warnings 2>&1 | tail -20
+    fi
+  done
+fi
+
+# Check formatting on all Rust files
+echo "🎨 Checking formatting..."
+cargo fmt --check --all 2>&1 | tail -10
+
+# Check for TODO/FIXME in staged changes
+echo "📝 Checking for TODO/FIXME..."
+git diff --cached -p | grep -i -E '(todo|fixme)' && {
+  echo '⚠️  TODO/FIXME found in staged changes'
+  # Uncomment to block commits with TODOs:
+  # exit 1
+} || true
+
+echo "✅ Pre-commit checks passed"

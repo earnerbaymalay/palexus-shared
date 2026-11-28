@@ -1,0 +1,52 @@
+#!/bin/bash
+# Git commit-msg hook to enforce conventional commits
+# Expected format: <type>: <description>
+# Types: feat, fix, docs, style, refactor, perf, test, chore, build, ci, revert
+
+set -e
+
+msg=$(cat "$1")
+
+# Skip merge commits
+if echo "$msg" | grep -qE '^Merge '; then
+  exit 0
+fi
+
+# Conventional commit pattern
+pattern='^(feat|fix|docs|style|refactor|perf|test|chore|build|ci|revert)(\(.+\))?: .{1,100}$'
+
+if ! echo "$msg" | grep -qE "$pattern"; then
+  echo '⚠️  Commit message does not match conventional format'
+  echo ''
+  echo 'Expected: <type>(<scope>): <description>'
+  echo ''
+  echo 'Types:'
+  echo '  feat     - New feature'
+  echo '  fix      - Bug fix'
+  echo '  docs     - Documentation only'
+  echo '  style    - Formatting, missing semi-colons, etc.'
+  echo '  refactor - Code change that neither fixes a bug nor adds a feature'
+  echo '  perf     - Performance improvement'
+  echo '  test     - Adding missing tests'
+  echo '  chore    - Maintenance, build process, aux tools'
+  echo '  build    - Build system, external dependencies'
+  echo '  ci       - CI configuration'
+  echo '  revert   - Reverts a previous commit'
+  echo ''
+  echo 'Examples:'
+  echo '  feat(tauri): add drag-drop support'
+  echo '  fix(eval): handle empty judge response'
+  echo '  docs: update README with new badges'
+  echo ''
+  echo "Your message: $msg"
+  exit 1
+fi
+
+# Check line length
+first_line=$(echo "$msg" | head -1)
+if [ ${#first_line} -gt 100 ]; then
+  echo "⚠️  First line exceeds 100 characters (${#first_line})"
+  exit 1
+fi
+
+exit 0

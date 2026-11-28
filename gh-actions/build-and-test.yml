@@ -1,0 +1,55 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - crate: "tauri-rust-template"
+            working-directory: "shared/tauri-rust-template"
+          - crate: "ollama-client"
+            working-directory: "shared/ollama-client"
+          - crate: "palexus-brain-schema"
+            working-directory: "shared/palexus-brain-schema"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ matrix.crate }}-${{ hashFiles(format('{0}/Cargo.lock', matrix.working-directory)) }}
+          restore-keys: |
+            cargo-${{ runner.os }}-${{ matrix.crate }}-
+
+      - name: Build
+        working-directory: ${{ matrix.working-directory }}
+        run: cargo build --workspace --all-targets --release
+
+      - name: Test
+        working-directory: ${{ matrix.working-directory }}
+        run: cargo test --workspace --all-targets --release
+
+      - name: Check formatting
+        working-directory: ${{ matrix.working-directory }}
+        run: cargo fmt --check --all
+
+      - name: Clippy
+        working-directory: ${{ matrix.working-directory }}
+        run: cargo clippy --workspace --all-targets -- -D warnings
