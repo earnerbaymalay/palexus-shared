@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tauri App</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="header">
+        <h1>Tauri App</h1>
+        <p class="subtitle">A modern desktop application built with Tauri + Rust</p>
+      </header>
+
+      <main class="main">
+        <section class="card">
+          <h2>Welcome</h2>
+          <p>This is a Tauri + Rust workspace template. Use it as a starting point for your desktop applications.</p>
+          <div class="actions">
+            <button id="greet-btn" class="btn btn-primary">Greet</button>
+            <button id="config-btn" class="btn btn-secondary">Show Config</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>System Info</h2>
+          <div id="system-info" class="info-grid">
+            <div class="info-item">
+              <span class="label">Platform</span>
+              <span id="platform" class="value">Loading...</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Architecture</span>
+              <span id="arch" class="value">Loading...</span>
+            </div>
+            <div class="info-item">
+              <span class="label">CPUs</span>
+              <span id="cpus" class="value">Loading...</span>
+            </div>
+            <div class="info-item">
+              <span class="label">App / Tauri</span>
+              <span id="versions" class="value">Loading...</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Log</h2>
+          <div id="log" class="log-container"></div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>Built with <a href="https://tauri.app" target="_blank" rel="noopener">Tauri</a> + <a href="https://rust-lang.org" target="_blank" rel="noopener">Rust</a></p>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

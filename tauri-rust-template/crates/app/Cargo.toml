@@ -1,0 +1,24 @@
+[package]
+name = "tauri-app"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+publish = { workspace = true }
+description = "Tauri application entry point"
+
+[dependencies]
+tauri = { workspace = true }
+tauri-plugin-opener = { workspace = true }
+tauri-plugin-dialog = { workspace = true }
+tauri-plugin-fs = { workspace = true }
+tauri-plugin-store = { workspace = true }
+tracing = { workspace = true }
+tauri-core = { path = "../core" }
+tauri-shared = { path = "../shared" }
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[features]
+# Set by `tauri build` so the bundled app serves the built frontend instead of the dev server.
+custom-protocol = ["tauri/custom-protocol"]

@@ -1,0 +1,19 @@
+[package]
+name = "tauri-cli"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+publish = { workspace = true }
+description = "Command-line companion: config management and Ed25519 sign/verify"
+
+[[bin]]
+name = "tauri-cli"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+toml = { workspace = true }
+tauri-shared = { path = "../shared" }
+
+[dev-dependencies]
+tempfile = { workspace = true }

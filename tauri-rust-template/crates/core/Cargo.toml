@@ -1,0 +1,17 @@
+[package]
+name = "tauri-core"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+publish = { workspace = true }
+description = "Tauri commands and application state"
+
+[dependencies]
+tauri = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+tracing = { workspace = true }
+tauri-shared = { path = "../shared" }
+
+[dev-dependencies]
+tokio = { workspace = true }
