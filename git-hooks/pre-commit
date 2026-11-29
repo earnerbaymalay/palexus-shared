@@ -1,36 +1,57 @@
-#!/bin/bash
-# Git pre-commit hook for Rust projects
-# Run: cargo clippy, cargo fmt --check on staged crates
+#!/usr/bin/env bash
+# Git pre-commit hook for Rust, Tauri, and static repositories
+# Runs rustfmt + clippy when Cargo.toml is present, plus static validators if available.
 
-set -e
+set -euo pipefail
 
-echo "🔍 Running pre-commit checks..."
+echo "Running pre-commit checks..."
 
-# Find staged Rust files
-changed_crates=$(git diff --name-only --cached | grep -E '\.rs$' | sed -E 's|^([^/]+/)?([^/]+/)?[^/]+\.rs$|\2|' | sort -u | tr '\n' ' ')
-
-if [ -n "$changed_crates" ]; then
-  echo "📦 Changed crates: $changed_crates"
-  
-  # Run clippy on each changed crate
-  for crate in $changed_crates; do
-    if [ -f "$crate/Cargo.toml" ]; then
-      echo "🔧 Running clippy on $crate..."
-      cargo clippy --manifest-path "$crate/Cargo.toml" --all-targets -- -D warnings 2>&1 | tail -20
-    fi
-  done
+staged_files=$(git diff --name-only --cached | tr -d '\r' || true)
+if [ -z "$staged_files" ]; then
+  exit 0
 fi
 
-# Check formatting on all Rust files
-echo "🎨 Checking formatting..."
-cargo fmt --check --all 2>&1 | tail -10
+# 1. Rust checks (only in repos with Cargo.toml or staged .rs files)
+staged_rs=$(printf '%s\n' "$staged_files" | grep -E '\.rs$' || true)
+if [ -n "$staged_rs" ]; then
+  if [ -f "Cargo.toml" ]; then
+    echo "Checking Rust formatting..."
+    cargo fmt --all -- --check
+    echo "Running workspace clippy..."
+    cargo clippy --workspace --all-targets -- -D warnings
+  else
+    # Locate nearest parent Cargo.toml for nested sub-workspaces (e.g. src-tauri/Cargo.toml)
+    manifests=""
+    while IFS= read -r rs_file; do
+      [ -z "$rs_file" ] && continue
+      dir=$(dirname "$rs_file")
+      while [ "$dir" != "." ] && [ "$dir" != "/" ]; do
+        if [ -f "$dir/Cargo.toml" ]; then
+          manifests=$(printf '%s\n%s' "$manifests" "$dir/Cargo.toml")
+          break
+        fi
+        dir=$(dirname "$dir")
+      done
+    done <<EOF
+$staged_rs
+EOF
+    for manifest in $(printf '%s\n' "$manifests" | sort -u); do
+      [ -z "$manifest" ] && continue
+      echo "Checking $manifest..."
+      cargo fmt --manifest-path "$manifest" --all -- --check
+      cargo clippy --manifest-path "$manifest" --all-targets -- -D warnings
+    done
+  fi
+fi
 
-# Check for TODO/FIXME in staged changes
-echo "📝 Checking for TODO/FIXME..."
-git diff --cached -p | grep -i -E '(todo|fixme)' && {
-  echo '⚠️  TODO/FIXME found in staged changes'
-  # Uncomment to block commits with TODOs:
-  # exit 1
-} || true
+# 2. Firmware DB / Verifier lightweight checks if present in repo
+if [ -f "scripts/validate-db.py" ] && printf '%s\n' "$staged_files" | grep -q 'firmware_database.json'; then
+  python3 scripts/validate-db.py --db firmware_database.json
+fi
 
-echo "✅ Pre-commit checks passed"
+# 3. Advisory warning for newly added TODO/FIXME markers
+if git diff --cached | grep -E '^\+.*(TODO|FIXME)' >/dev/null 2>&1; then
+  echo "Warning: TODO/FIXME marker detected in staged additions (non-blocking)."
+fi
+
+echo "Pre-commit checks passed."

@@ -1,29 +1,39 @@
-name: Deploy Profile
+name: Deploy Profile Site
 
 on:
   push:
-    branches: [main]
-    paths:
-      - 'profile-repo/**'
+    branches: [main, master]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "profile-pages"
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Node
-        uses: actions/setup-node@v4
+      - name: Verify static entrypoint
+        run: test -s index.html
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          node-version: '20'
+          path: .
 
       - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./profile-repo
-          keep_history: false
-          force_orphan: true
-          user_name: 'earnerbaymalay'
-          user_email: 'earnerbaymalay@proton.me'
+        id: deployment
+        uses: actions/deploy-pages@v4

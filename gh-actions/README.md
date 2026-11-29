@@ -1,144 +1,29 @@
-# Shared GitHub Actions — Reusable Across Projects
+# Shared GitHub Actions
 
-## `build-and-test.yml`
-Build the Tauri/Rust workspace and run tests across all crates.
+![Active](https://img.shields.io/badge/Active-569cd6?style=flat-square)
+![Nocta](https://img.shields.io/badge/CyberSecure-Nocta-d4a843?style=flat-square)
 
-```yaml
-name: Build and Test
+Reusable CI/CD workflows and self-hosted runner setup scripts shared across the 13-project local-first ecosystem.
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+## Included Workflows & Scripts
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - crate: "tauri-rust-template"
-            working-directory: "shared/tauri-rust-template"
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
-        with:
-          toolchain: stable
-
-      - name: Cache Cargo
-        uses: actions/cache@v3
-        with:
-          path: ~/.cargo/registry
-          key: cargo-registry-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Build
-        working-directory: ${{ matrix.working-directory }}
-        run: cargo build --release
-
-      - name: Test
-        working-directory: ${{ matrix.working-directory }}
-        run: cargo test --release
-```
-
-## `release.yml`
-Create a GitHub Release and publish binaries.
-
-```yaml
-name: Release
-
-on:
-  push:
-    tags: ['v*']
-
-jobs:
-  release:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
-        with:
-          toolchain: stable
-
-      - name: Install cargo-release
-        run: cargo install cargo-release
-
-      - name: Build and Release
-        working-directory: "shared/tauri-rust-template"
-        run: |
-          cargo release --no-confirm upload
-
-      - name: Publish to crates.io
-        working-directory: "shared/ollama-client"
-        run: cargo publish
-```
-
-## `obsidian-sync.yml`
-Sync Obsidian vault changes to Git.
-
-```yaml
-name: Obsidian Sync
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-jobs:
-  sync:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install obsidian-sync-deps
-        run: pip install obsidian
-
-      - name: Sync Vault
-        run: obsidian sync --vault ./obsidian-vault --remote origin main
-```
-
-## `profile-deploy.yml`
-Deploy GitHub Profile site.
-
-```yaml
-name: Deploy Profile
-
-on:
-  push:
-    main-path: '/index.html'
-  workflow_dispatch:
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Build Static Site
-        run: echo "Site already static - no build step"
-
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: .
-          keep-history: false
-```
+| File | Purpose |
+|------|---------|
+| `build-and-test.yml` | Matrix Rust workspace build, test, `rustfmt`, and `clippy -D warnings` |
+| `release.yml` | Tag-driven (`v*`) `cargo-release` and `crates.io` publish pipeline |
+| `deploy-pages.yml` | Official `actions/deploy-pages@v4` static GitHub Pages pipeline |
+| `profile-deploy.yml` | Zero-build static Pages deployment for `earnerbaymalay.github.io` |
+| `obsidian-sync.yml` | Automated `obsidian-export` backup sync on `main` |
+| `windows-build.yml` | Windows / Surface Pro 9 self-hosted Tauri + Rust + npm build pipeline |
+| `runner-setup.ps1` / `.sh` | Automated GitHub Actions self-hosted runner registration for Windows / WSL |
+| `install.cmd` / `install.sh` | Copies workflows into `<project>/.github/workflows/` |
 
 ## Usage
-Copy these into `.github/workflows/` in any project. They're designed to be matrix-expanded across the 13-project roadmap.
+
+```bash
+# Install workflows into a target repository
+./shared/gh-actions/install.sh ./hwcert
+
+# Register local Windows self-hosted runner
+pwsh -ExecutionPolicy Bypass -File ./shared/gh-actions/runner-setup.ps1 -RepoName ai-cli-work
+```

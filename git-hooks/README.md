@@ -1,54 +1,24 @@
-# Git Hooks — Shared Across Projects
+# Shared Git Hooks
 
-## pre-commit
-Run clippy, check fmt, check for common mistakes.
+![Active](https://img.shields.io/badge/Active-569cd6?style=flat-square)
+![Nocta](https://img.shields.io/badge/CyberSecure-Nocta-d4a843?style=flat-square)
 
-```bash
-#!/bin/bash
-set -e
+Reusable, cross-platform (`bash` + Windows CRLF-safe) Git hooks shared across all Rust workspaces, Tauri apps, and static GitHub Pages repositories.
 
-# Run cargo clippy on changed crates
-changed=$(git diff --name-only --cached | grep -E '^shared/|^crates/' || true)
-if [ -n "$changed" ]; then
-  cargo clippy --all-targets --workspace -- $changed 2>&1 | tail -20
-fi
+## Hooks
 
-# Check formatting
-cargo fmt --check 2>&1 | tail -5
+| Hook | Behavior |
+|------|----------|
+| `pre-commit` | Runs `cargo fmt --check` and `cargo clippy -- -D warnings` when `Cargo.toml` (or nested `src-tauri/Cargo.toml`) and staged `.rs` files exist; validates `firmware_database.json` when staged; warns on new `TODO`/`FIXME` lines |
+| `commit-msg` | Enforces Conventional Commits (`feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `build`, `ci`, `revert`) with max 100-char subject, stripping `\r` on Windows |
+| `pre-push` | Runs `cargo test` for Rust/Tauri repos and schema/test-vector checks (`validate-db.py`, `test-verifier.mjs`) for static repos |
 
-# Check for TODO/FIXME in new code
-if git diff --cached --stat | grep -q 'new'; then
-  git diff --cached -p | grep -i -E '(todo|fixme)' && echo '⚠️  TODO/FIXME found in staged changes'
-fi
-```
-
-## commit-msg
-Enforce commit message convention.
+## Installation
 
 ```bash
-#!/bin/bash
-set -e
-msg=$(cat $1)
-if ! echo "$msg" | grep -qE '^(feat|fix|docs|style|refactor|perf|test|chore|build|ci|refactor|fix): .{1,100}$'; then
-  echo '⚠️  Commit message does not match conventional format'
-  echo 'Expected: <type>: <description>'
-  exit 1
-fi
-```
+# Linux / macOS / Git Bash
+./shared/git-hooks/install.sh ./hwcert
 
-## pre-push
-Run tests and check for regressions.
-
-```bash
-#!/bin/bash
-set -e
-echo '🧪 Running test suite...'
-cargo test 2>&1 | tail -20
-```
-
-## Usage
-Copy hooks into .git/hooks/ or use via git template:
-
-```bash
-git config --global init.templateDir ~/.git-templates
+# Windows CMD / PowerShell
+.\shared\git-hooks\install.cmd .\hwcert
 ```
