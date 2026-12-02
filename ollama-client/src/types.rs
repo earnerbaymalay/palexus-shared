@@ -34,7 +34,13 @@ pub struct GenerateRequest {
 
 impl GenerateRequest {
     pub fn new(model: impl Into<String>, prompt: impl Into<String>) -> Self {
-        Self { model: model.into(), prompt: prompt.into(), system: None, options: Options::default(), stream: false }
+        Self {
+            model: model.into(),
+            prompt: prompt.into(),
+            system: None,
+            options: Options::default(),
+            stream: false,
+        }
     }
 
     pub fn system(mut self, system: impl Into<String>) -> Self {
@@ -120,13 +126,22 @@ pub struct Message {
 
 impl Message {
     pub fn system(content: impl Into<String>) -> Self {
-        Self { role: Role::System, content: content.into() }
+        Self {
+            role: Role::System,
+            content: content.into(),
+        }
     }
     pub fn user(content: impl Into<String>) -> Self {
-        Self { role: Role::User, content: content.into() }
+        Self {
+            role: Role::User,
+            content: content.into(),
+        }
     }
     pub fn assistant(content: impl Into<String>) -> Self {
-        Self { role: Role::Assistant, content: content.into() }
+        Self {
+            role: Role::Assistant,
+            content: content.into(),
+        }
     }
 }
 
@@ -140,7 +155,12 @@ pub struct ChatRequest {
 
 impl ChatRequest {
     pub fn new(model: impl Into<String>, messages: Vec<Message>) -> Self {
-        Self { model: model.into(), messages, options: Options::default(), stream: false }
+        Self {
+            model: model.into(),
+            messages,
+            options: Options::default(),
+            stream: false,
+        }
     }
 
     pub fn options(mut self, options: Options) -> Self {

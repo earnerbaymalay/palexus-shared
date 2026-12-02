@@ -1,0 +1,30 @@
+# Target & Cargo
+/target/
+**/*.rs.bk
+.cargo/
+
+# Dependencies & Build
+node_modules/
+dist/
+build/
+
+# IDE & OS
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs & Temp
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+
+# Environment
+.env
+.env.local
+.env.*.local

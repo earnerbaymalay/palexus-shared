@@ -1,14 +1,14 @@
 //! Synchronization logic for palexus-brain configuration
 
+use crate::config::{BrainConfig, ConflictStrategy, SyncSettings};
+use crate::error::{Error, Result};
+use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tokio::time::{interval, Duration};
-use tracing::{info, warn, error, debug};
-use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use crate::config::{BrainConfig, ConflictStrategy, SyncSettings};
-use crate::error::{Error, Result};
+use tracing::{debug, error, info, warn};
 
 /// Sync manager for palexus-brain
 pub struct SyncManager {
@@ -31,7 +31,11 @@ impl SyncManager {
     pub async fn start(&mut self) -> Result<()> {
         let (sync_enabled, auto_sync, interval_secs) = {
             let config = self.config.read().await;
-            (config.sync.enabled, config.brain.auto_sync, config.brain.sync_interval_secs)
+            (
+                config.sync.enabled,
+                config.brain.auto_sync,
+                config.brain.sync_interval_secs,
+            )
         };
 
         if !sync_enabled {
@@ -74,10 +78,12 @@ impl SyncManager {
                     let _ = tx.blocking_send(event);
                 }
             },
-            Config::default()
-        ).map_err(|e| Error::Internal(format!("Failed to create watcher: {}", e)))?;
+            Config::default(),
+        )
+        .map_err(|e| Error::Internal(format!("Failed to create watcher: {}", e)))?;
 
-        watcher.watch(&config_dir, RecursiveMode::Recursive)
+        watcher
+            .watch(&config_dir, RecursiveMode::Recursive)
             .map_err(|e| Error::Internal(format!("Failed to watch directory: {}", e)))?;
 
         // Spawn event handler
@@ -111,7 +117,10 @@ impl SyncManager {
 
                     // Only care about config files
                     if let Some(ext) = path.extension() {
-                        if matches!(ext.to_str(), Some("toml") | Some("yaml") | Some("yml") | Some("json")) {
+                        if matches!(
+                            ext.to_str(),
+                            Some("toml") | Some("yaml") | Some("yml") | Some("json")
+                        ) {
                             debug!("Config file changed: {:?}", path);
                             // Trigger auto-commit if enabled
                             if sync_config.auto_commit {
@@ -143,11 +152,15 @@ impl SyncManager {
     }
 
     /// Auto-commit changes
-    pub async fn auto_commit(_config: &Arc<RwLock<BrainConfig>>, sync_config: &SyncSettings) -> Result<()> {
+    pub async fn auto_commit(
+        _config: &Arc<RwLock<BrainConfig>>,
+        sync_config: &SyncSettings,
+    ) -> Result<()> {
         let config_dir = BrainConfig::config_dir()?;
         let remote_url = sync_config.remote_url.clone();
         let branch = sync_config.branch.clone();
-        let commit_msg = sync_config.commit_message_template
+        let commit_msg = sync_config
+            .commit_message_template
             .replace("{timestamp}", &chrono::Utc::now().to_rfc3339());
 
         // Check if we're in a git repo
@@ -264,12 +277,23 @@ impl SyncManager {
                     .output()
                     .map_err(|e| Error::Internal(format!("git rev-list failed: {}", e)))?;
 
-                let count = String::from_utf8_lossy(&output.stdout).trim().parse::<usize>().unwrap_or(0);
+                let count = String::from_utf8_lossy(&output.stdout)
+                    .trim()
+                    .parse::<usize>()
+                    .unwrap_or(0);
                 if count > 0 {
                     info!("Remote has {} new commits, merging...", count);
 
                     let status = Command::new("git")
-                        .args(["merge", "FETCH_HEAD", "-m", &format!("palexus-brain: merge remote changes - {}", chrono::Utc::now().to_rfc3339())])
+                        .args([
+                            "merge",
+                            "FETCH_HEAD",
+                            "-m",
+                            &format!(
+                                "palexus-brain: merge remote changes - {}",
+                                chrono::Utc::now().to_rfc3339()
+                            ),
+                        ])
                         .current_dir(&config_dir)
                         .status()
                         .map_err(|e| Error::Internal(format!("git merge failed: {}", e)))?;
@@ -331,8 +355,17 @@ mod tests {
     #[test]
     fn test_is_ignored() {
         let patterns = vec!["*.tmp".to_string(), ".DS_Store".to_string()];
-        assert!(SyncManager::is_ignored(std::path::Path::new("test.tmp"), &patterns));
-        assert!(SyncManager::is_ignored(std::path::Path::new("folder/.DS_Store"), &patterns));
-        assert!(!SyncManager::is_ignored(std::path::Path::new("config.toml"), &patterns));
+        assert!(SyncManager::is_ignored(
+            std::path::Path::new("test.tmp"),
+            &patterns
+        ));
+        assert!(SyncManager::is_ignored(
+            std::path::Path::new("folder/.DS_Store"),
+            &patterns
+        ));
+        assert!(!SyncManager::is_ignored(
+            std::path::Path::new("config.toml"),
+            &patterns
+        ));
     }
 }

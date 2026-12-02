@@ -1,8 +1,8 @@
 //! JSON Schema generation and validation
 
-use serde_json::Value;
-use schemars::{schema::RootSchema, JsonSchema};
 use crate::error::{Error, Result};
+use schemars::{schema::RootSchema, JsonSchema};
+use serde_json::Value;
 
 /// Schema registry for managing multiple schemas
 #[derive(Debug, Default)]
@@ -49,7 +49,8 @@ impl SchemaRegistry {
 pub fn validate_json(schema: &RootSchema, value: &Value) -> Result<Vec<String>> {
     let mut errors = Vec::new();
     let schema = serde_json::to_value(schema)?;
-    let validator = jsonschema::validator_for(&schema).map_err(|e| Error::Validation(e.to_string()))?;
+    let validator =
+        jsonschema::validator_for(&schema).map_err(|e| Error::Validation(e.to_string()))?;
 
     for error in validator.iter_errors(value) {
         errors.push(format!("{}: {}", error.instance_path, error));
@@ -78,7 +79,11 @@ mod tests {
     #[test]
     fn test_schema_generation() {
         let schema = brain_config_schema();
-        let title = schema.schema.metadata.as_ref().and_then(|m| m.title.as_deref());
+        let title = schema
+            .schema
+            .metadata
+            .as_ref()
+            .and_then(|m| m.title.as_deref());
         assert_eq!(title, Some("BrainConfig"));
     }
 
