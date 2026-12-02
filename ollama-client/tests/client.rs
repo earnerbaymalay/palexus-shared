@@ -6,7 +6,10 @@ use tokio::net::TcpListener;
 
 /// Serve exactly one request with `status` + `body`; returns the base URL and
 /// a handle yielding the raw request text.
-async fn mock(status: &'static str, body: &'static str) -> (String, tokio::task::JoinHandle<String>) {
+async fn mock(
+    status: &'static str,
+    body: &'static str,
+) -> (String, tokio::task::JoinHandle<String>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     let handle = tokio::spawn(async move {
@@ -21,7 +24,11 @@ async fn mock(status: &'static str, body: &'static str) -> (String, tokio::task:
             if let Some(end) = text.find("\r\n\r\n") {
                 let len = text[..end]
                     .lines()
-                    .find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap()))
+                    .find_map(|l| {
+                        l.to_ascii_lowercase()
+                            .strip_prefix("content-length:")
+                            .map(|v| v.trim().parse::<usize>().unwrap())
+                    })
                     .unwrap_or(0);
                 if buf.len() >= end + 4 + len {
                     break;
@@ -52,9 +59,17 @@ async fn generate_sends_options_and_parses_metrics() {
     )
     .await;
 
-    let opts = Options { temperature: Some(0.2), max_tokens: Some(64), ..Default::default() };
+    let opts = Options {
+        temperature: Some(0.2),
+        max_tokens: Some(64),
+        ..Default::default()
+    };
     let resp = Client::new(&url)
-        .generate(&GenerateRequest::new("m", "say hi").system("be brief").options(opts))
+        .generate(
+            &GenerateRequest::new("m", "say hi")
+                .system("be brief")
+                .options(opts),
+        )
         .await
         .unwrap();
 
@@ -65,29 +80,47 @@ async fn generate_sends_options_and_parses_metrics() {
 
     let raw = req.await.unwrap();
     assert!(raw.starts_with("POST /api/generate "));
-    let body: serde_json::Value = serde_json::from_str(&raw[raw.find("\r\n\r\n").unwrap() + 4..]).unwrap();
+    let body: serde_json::Value =
+        serde_json::from_str(&raw[raw.find("\r\n\r\n").unwrap() + 4..]).unwrap();
     assert_eq!(body["stream"], false);
     assert_eq!(body["system"], "be brief");
     assert_eq!(body["options"]["num_predict"], 64);
-    assert!(body["options"].get("top_k").is_none(), "unset options must be omitted");
+    assert!(
+        body["options"].get("top_k").is_none(),
+        "unset options must be omitted"
+    );
 }
 
 #[tokio::test]
 async fn chat_round_trips_messages() {
-    let (url, _req) = mock("200 OK", r#"{"model":"m","message":{"role":"assistant","content":"4"},"done":true}"#).await;
+    let (url, _req) = mock(
+        "200 OK",
+        r#"{"model":"m","message":{"role":"assistant","content":"4"},"done":true}"#,
+    )
+    .await;
     let resp = Client::new(&url)
-        .chat(&ChatRequest::new("m", vec![Message::system("math"), Message::user("2+2?")]))
+        .chat(&ChatRequest::new(
+            "m",
+            vec![Message::system("math"), Message::user("2+2?")],
+        ))
         .await
         .unwrap();
     assert_eq!(resp.message.role, Role::Assistant);
     assert_eq!(resp.message.content, "4");
-    assert_eq!(resp.metrics.tokens_per_sec(), 0.0, "missing metrics default to zero");
+    assert_eq!(
+        resp.metrics.tokens_per_sec(),
+        0.0,
+        "missing metrics default to zero"
+    );
 }
 
 #[tokio::test]
 async fn api_error_message_is_surfaced() {
     let (url, _req) = mock("404 Not Found", r#"{"error":"model 'nope' not found"}"#).await;
-    let err = Client::new(&url).generate(&GenerateRequest::new("nope", "x")).await.unwrap_err();
+    let err = Client::new(&url)
+        .generate(&GenerateRequest::new("nope", "x"))
+        .await
+        .unwrap_err();
     match err {
         Error::Api { status, message } => {
             assert_eq!(status, 404);
@@ -108,13 +141,25 @@ async fn list_models_and_bare_host_url() {
     let bare = url.trim_start_matches("http://");
     let models = Client::new(bare).list_models().await.unwrap();
     assert_eq!(models[0].name, "qwen2.5-coder:1.5b");
-    assert_eq!(models[0].details.as_ref().unwrap().quantization_level.as_deref(), Some("Q4_K_M"));
+    assert_eq!(
+        models[0]
+            .details
+            .as_ref()
+            .unwrap()
+            .quantization_level
+            .as_deref(),
+        Some("Q4_K_M")
+    );
     assert!(req.await.unwrap().starts_with("GET /api/tags "));
 }
 
 #[tokio::test]
 async fn embed_returns_one_vector_per_input() {
-    let (url, req) = mock("200 OK", r#"{"model":"e","embeddings":[[0.1,0.2],[0.3,0.4]]}"#).await;
+    let (url, req) = mock(
+        "200 OK",
+        r#"{"model":"e","embeddings":[[0.1,0.2],[0.3,0.4]]}"#,
+    )
+    .await;
     let input = vec!["a".to_string(), "b".to_string()];
     let vecs = Client::new(&url).embed("e", &input).await.unwrap();
     assert_eq!(vecs, vec![vec![0.1, 0.2], vec![0.3, 0.4]]);

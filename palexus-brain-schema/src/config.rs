@@ -1,11 +1,14 @@
 //! Configuration types and loading logic for palexus-brain
 
-use std::path::{Path, PathBuf};
-use std::collections::HashMap;
-use serde::{Deserialize, Serialize};
-use schemars::{JsonSchema, schema_for};
-use figment::{Figment, providers::{Env, Format, Json, Serialized, Toml, Yaml}};
 use crate::error::{ConfigError, Result};
+use figment::{
+    providers::{Env, Format, Json, Serialized, Toml, Yaml},
+    Figment,
+};
+use schemars::{schema_for, JsonSchema};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 /// Overrides the config directory (default: `<OS config dir>/palexus-brain`).
 pub const CONFIG_DIR_ENV: &str = "PALEXUS_BRAIN_CONFIG_DIR";
@@ -238,7 +241,12 @@ impl BrainConfig {
             Some("toml") => toml::from_str(&content)?,
             Some("yaml") | Some("yml") => serde_yaml::from_str(&content)?,
             Some("json") => serde_json::from_str(&content)?,
-            _ => return Err(ConfigError::InvalidFormat("Unsupported config file format".to_string()).into()),
+            _ => {
+                return Err(ConfigError::InvalidFormat(
+                    "Unsupported config file format".to_string(),
+                )
+                .into())
+            }
         };
 
         Ok(config)
@@ -310,10 +318,17 @@ mod tests {
     #[test]
     fn test_json_schema_generation() {
         let schema = BrainConfig::json_schema();
-        assert!(schema.schema.metadata.as_ref().and_then(|m| m.title.as_ref()).is_some());
+        assert!(schema
+            .schema
+            .metadata
+            .as_ref()
+            .and_then(|m| m.title.as_ref())
+            .is_some());
     }
 
     #[test]
+    // figment::Jail::expect_with requires returning figment::Result (large Err variant).
+    #[allow(clippy::result_large_err)]
     fn file_then_env_layering() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(

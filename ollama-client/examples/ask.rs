@@ -10,10 +10,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = Client::from_env();
     let args: Vec<String> = std::env::args().skip(1).collect();
 
-    let version = client
-        .version()
-        .await
-        .map_err(|e| format!("cannot reach Ollama at {} ({e}); is `ollama serve` running?", client.base_url()))?;
+    let version = client.version().await.map_err(|e| {
+        format!(
+            "cannot reach Ollama at {} ({e}); is `ollama serve` running?",
+            client.base_url()
+        )
+    })?;
     println!("Ollama {version} at {}", client.base_url());
 
     if args.len() < 2 {
@@ -31,7 +33,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
-    let resp = client.generate(&GenerateRequest::new(&args[0], args[1..].join(" "))).await?;
+    let resp = client
+        .generate(&GenerateRequest::new(&args[0], args[1..].join(" ")))
+        .await?;
     println!("\n{}\n", resp.response.trim());
     let m = resp.metrics;
     println!(

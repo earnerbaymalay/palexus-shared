@@ -7,7 +7,11 @@ use std::sync::Arc;
 use tokio::sync::RwLock;
 
 #[derive(Parser)]
-#[command(name = "palexus-brain", version, about = "palexus-brain config: show, init, check, schema, sync")]
+#[command(
+    name = "palexus-brain",
+    version,
+    about = "palexus-brain config: show, init, check, schema, sync"
+)]
 struct Cli {
     /// Config directory (overrides $PALEXUS_BRAIN_CONFIG_DIR and the OS default)
     #[arg(long, global = true)]
@@ -69,7 +73,9 @@ enum Format {
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+        )
         .with_target(false)
         .init();
 
@@ -106,7 +112,11 @@ async fn run(command: Command) -> Result<(), Box<dyn std::error::Error>> {
         Command::Config(ConfigCmd::Init { force }) => {
             let path = dir.join("config.toml");
             if path.exists() && !force {
-                return Err(format!("{} already exists (use --force to overwrite)", path.display()).into());
+                return Err(format!(
+                    "{} already exists (use --force to overwrite)",
+                    path.display()
+                )
+                .into());
             }
             let written = BrainConfig::default().save_to(&dir)?;
             println!("wrote {}", written.display());

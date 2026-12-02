@@ -75,17 +75,32 @@ impl Client {
 
     /// One embedding vector per input string.
     pub async fn embed(&self, model: &str, input: &[String]) -> Result<Vec<Vec<f32>>, Error> {
-        let resp: EmbedResponse = self.post("/api/embed", &EmbedRequest { model, input }).await?;
+        let resp: EmbedResponse = self
+            .post("/api/embed", &EmbedRequest { model, input })
+            .await?;
         Ok(resp.embeddings)
     }
 
     async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T, Error> {
-        let resp = self.http.get(format!("{}{path}", self.base_url)).send().await?;
+        let resp = self
+            .http
+            .get(format!("{}{path}", self.base_url))
+            .send()
+            .await?;
         Self::decode(resp).await
     }
 
-    async fn post<B: Serialize + ?Sized, T: DeserializeOwned>(&self, path: &str, body: &B) -> Result<T, Error> {
-        let resp = self.http.post(format!("{}{path}", self.base_url)).json(body).send().await?;
+    async fn post<B: Serialize + ?Sized, T: DeserializeOwned>(
+        &self,
+        path: &str,
+        body: &B,
+    ) -> Result<T, Error> {
+        let resp = self
+            .http
+            .post(format!("{}{path}", self.base_url))
+            .json(body)
+            .send()
+            .await?;
         Self::decode(resp).await
     }
 
@@ -100,6 +115,9 @@ impl Client {
             .ok()
             .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_string))
             .unwrap_or(body);
-        Err(Error::Api { status: status.as_u16(), message })
+        Err(Error::Api {
+            status: status.as_u16(),
+            message,
+        })
     }
 }
