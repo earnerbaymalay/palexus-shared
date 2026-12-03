@@ -2,6 +2,15 @@
 
 Shared foundation Rust crates, project templates, GitHub Actions workflows, and Git hooks for the local-first Palexus ecosystem.
 
+## Prerequisites
+
+| Tool | Version | Needed for |
+| --- | --- | --- |
+| Rust (cargo) | 1.75+ | building the crates |
+| Git | any | clone / dependencies |
+
+Run `node scripts/prereqs.mjs` for a guided check: it reports what is missing, shows the exact install command for your OS and asks before running it (`--check` report-only, `--yes` accept all). No sibling repositories or specific folder layout are required.
+
 ## Workspace Crates & Modules
 
 | Path | Kind | Description |
