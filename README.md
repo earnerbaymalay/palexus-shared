@@ -64,4 +64,7 @@ cargo test --workspace
 
 ## License
 
-Root repository templates and documentation are licensed under the [MIT License](LICENSE). Individual crates (`ollama-client`, `palexus-brain-schema`, `tauri-rust-template`) are dual-licensed under `MIT OR Apache-2.0`.
+Licensed under the [Apache License 2.0](LICENSE). You may use, modify and redistribute this project, including commercially, provided you keep the copyright notice and the [NOTICE](NOTICE) file, credit the original project and author (earnerbaymalay), and state any changes you made. The name "Palexus Shared" and related branding are not licensed for use as the name of a derivative product.
+
+If you build on Palexus Shared, please link to https://github.com/earnerbaymalay/palexus-shared in your README or credits screen.
+
